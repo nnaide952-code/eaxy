@@ -94,6 +94,8 @@
 </head>
 <body>
 
+
+
 <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <defs>
     <linearGradient id="gradStar" x1="6" y1="3" x2="26" y2="30" gradientUnits="userSpaceOnUse">
@@ -452,6 +454,49 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  const m = location.search.match(/startapp=deal[_-]?([a-z0-9]{6,12})/i);
+  if (!m) return;
+  const code = m[1];
+  let tries = 0;
+  const t = setInterval(() => {
+    if (++tries > 40) return clearInterval(t);
+    const R = window.RubUp;
+    if (!R || !R.state) return;
+    const deal = R.state.deals.find(d => String(d.code||"").toLowerCase() === code.toLowerCase());
+    if (deal) {
+      clearInterval(t);
+      R.openDeal(deal.id);
+    } else {
+      R.apiGet && R.apiGet("/api/deal/" + code.toUpperCase()).then(remote => {
+        if (!remote || !remote.code) return;
+        clearInterval(t);
+        const d = {
+          id: "deal_" + remote.code.toLowerCase(),
+          code: remote.code.toUpperCase(),
+          title: remote.title, amount: remote.amount, currency: remote.currency,
+          cardCurrency: remote.card_currency || null,
+          sellerId: remote.seller_id, sellerName: remote.seller_name,
+          buyerId: remote.buyer_id, buyerName: remote.buyer_name,
+          giftLink: remote.gift_link, image: remote.image, art: remote.image,
+          status: remote.status, commissionRate: 0.05,
+          createdAt: remote.created_at, isSeed: false
+        };
+        R.state.deals.push(d);
+        R.saveState();
+        R.openDeal(d.id);
+      }).catch(()=>{});
+    }
+  }, 250);
+})();
+</script>
+
+</body>
+</html>
 
 </body>
 </html>
